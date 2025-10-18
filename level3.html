@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>學習證書 - SDGs 性別平權小達人</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f0f0f0;
+      text-align: center;
+    }
+
+    .certificate-container {
+      width: 70%;
+      margin: 50px auto;
+      padding: 20px;
+      background-color: white;
+      border: 2px solid #4CAF50;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      color: #4CAF50;
+      font-size: 36px;
+    }
+
+    p {
+      font-size: 20px;
+      color: #333;
+    }
+
+    .name-input {
+      font-size: 18px;
+      padding: 10px;
+      margin: 20px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .button-container {
+      margin-top: 20px;
+    }
+
+    .button {
+      padding: 10px 20px;
+      font-size: 20px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    .button:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="certificate-container">
+    <h1>SDGs 性別平權小達人證書</h1>
+    <p>恭喜你完成「SDGs 性別平權」遊戲，成為平權達人！</p>
+    <p>請輸入你的姓名，以便獲得證書：</p>
+    <input type="text" id="user-name" class="name-input" placeholder="請輸入姓名" />
+
+    <div class="button-container">
+      <button class="button" onclick="printCertificate()">下載證書</button>
+    </div>
+  </div>
+
+  <script>
+    // 確保載入證書頁時姓名已被填入（如果有）
+    window.onload = function() {
+      const nameInput = document.getElementById("user-name");
+      const savedName = localStorage.getItem("userName"); // 嘗試從localStorage獲取已儲存的名字
+      if (savedName) {
+        nameInput.value = savedName;
+      }
+    };
+
+    // 儲存姓名並觸發列印
+    function printCertificate() {
+      const name = document.getElementById("user-name").value;
+      if (name === "") {
+        alert("請輸入姓名！");
+        return;
+      }
+
+      // 儲存姓名，方便列印時自動載入
+      localStorage.setItem("userName", name);
+
+      // 動態插入姓名到證書模板
+      const certificateText = document.querySelector('.certificate-container').innerHTML;
+      const newWindow = window.open('', '', 'width=800, height=600');
+      newWindow.document.write('<html><head><title>學習證書</title>');
+      newWindow.document.write('<style>body { font-family: Arial, sans-serif; text-align: center; } .certificate-container { width: 70%; margin: 50px auto; padding: 20px; background-color: white; border: 2px solid #4CAF50; border-radius: 10px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); } h1 { color: #4CAF50; font-size: 36px; } p { font-size: 20px; color: #333; } </style></head>');
+      newWindow.document.write('<body>');
+      newWindow.document.write(certificateText.replace("{{name}}", name));
+      newWindow.document.write('</body></html>');
+      newWindow.document.close(); // 完成文檔寫入
+
+      // 等待文檔載入完成後觸發列印
+      newWindow.onload = function() {
+        newWindow.print();
+        newWindow.close();
+      };
+    }
+  </script>
+
+</body>
+</html>

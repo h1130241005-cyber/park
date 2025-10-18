@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDGs性別平權 - 情境題</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Noto Sans TC', sans-serif;
+      background: #cbe6f7 url('images/amusement_park_bg.jpg') no-repeat center bottom fixed;
+      background-size: cover;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 25px;
+      font-weight: bold;
+      background-color: rgba(255,255,255,0.85);
+      border-bottom: 2px solid #009688;
+    }
+    #score {
+      font-size: 18px;
+    }
+    .flower {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      cursor: pointer;
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+      100% { transform: translateY(0px); }
+    }
+    #questionBox {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: rgba(255,255,255,0.95);
+      border-radius: 12px;
+      padding: 25px;
+      width: 70%;
+      box-shadow: 0 0 15px rgba(0,0,0,0.4);
+    }
+    .dropZone {
+      width: 45%;
+      min-height: 120px;
+      background-color: #f0f0f0;
+      border: 2px dashed #999;
+      display: inline-block;
+      vertical-align: top;
+      border-radius: 10px;
+      text-align: center;
+      padding-top: 10px;
+    }
+    .draggable {
+      display: inline-block;
+      margin: 10px;
+      padding: 10px;
+      background-color: #fff176;
+      border-radius: 8px;
+      cursor: grab;
+    }
+    #resultBox {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: white;
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 0 25px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+    .bigButton {
+      background-color: #00695c;
+      color: white;
+      font-weight: bold;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 10px;
+      font-size: 18px;
+      margin-top: 20px;
+      cursor: pointer;
+    }
+    .bigButton:hover {
+      background-color: #004d40;
+    }
+    #introScreen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(255,255,255,0.95);
+      text-align: center;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    #introScreen h2 {
+      font-size: 28px;
+      margin-bottom: 20px;
+    }
+    #introText {
+      text-align: left;
+      width: 80%;
+      max-width: 600px;
+      line-height: 1.8em;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>SDGs性別平權 - 情境題</div>
+  <div id="score">答對題數：<span id="correctCount">0</span> / 10</div>
+</header>
+
+<!-- 遊戲說明畫面 -->
+<div id="introScreen">
+  <h2>🌸 遊戲說明 🌸</h2>
+  <div id="introText">
+    ☆ 請點選畫面中的花朵，每組花朵會搭配 1 個題組。<br>
+    ☆ 每個題組都有 2 個觀念，請將行為或語句拖進「性別平等 / 不平等」兩邊的框中。<br>
+    ☆ 結局會依答對題數給予不同等級的結果，例如：再加油、進步中、平權達人。<br>
+    ☆ 全部做答結束，會得到對應的挑戰級別。<br>
+    ☛ 如果等級是「再加油」、「進步中」會出現「再次挑戰」按鈕。<br>
+    ☛ 如果等級是「平權達人」（答對 8 題以上）會出現「下載學習證書」按鈕。<br>
+    ☆ 挑戰結果對應級別：0–3 題為「再加油」、4–7 題為「進步中」、8–10 題為「平權達人」。<br>
+  </div>
+  <button class="bigButton" id="startBtn">開始遊戲</button>
+</div>
+
+<!-- 題組區 -->
+<div id="questionBox">
+  <h3 id="questionTitle"></h3>
+  <div id="dragContainer"></div>
+  <div style="margin-top:20px;">
+    <div class="dropZone" id="equalZone">性別平等</div>
+    <div class="dropZone" id="unequalZone">不平等</div>
+  </div>
+  <div style="margin-top:20px; text-align:center;">
+    <button class="bigButton" id="submitBtn">提交</button>
+  </div>
+</div>
+
+<div id="resultBox">
+  <h2 id="resultTitle"></h2>
+  <button class="bigButton" id="retryBtn" style="display:none;" onclick="location.reload()">再次挑戰</button>
+  <button class="bigButton" id="certificateBtn" style="display:none;" onclick="location.href='certificate.html'">下載學習證書</button>
+</div>
+
+<audio id="bgMusic" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_6b5d3a5fa9.mp3?filename=happy-ukulele-11366.mp3" autoplay loop></audio>
+
+<script>
+const flowers = [];
+const correctCountEl = document.getElementById('correctCount');
+const bgMusic = document.getElementById('bgMusic');
+const questionBox = document.getElementById('questionBox');
+const questionTitle = document.getElementById('questionTitle');
+const dragContainer = document.getElementById('dragContainer');
+const submitBtn = document.getElementById('submitBtn');
+const resultBox = document.getElementById('resultBox');
+const resultTitle = document.getElementById('resultTitle');
+const retryBtn = document.getElementById('retryBtn');
+const certificateBtn = document.getElementById('certificateBtn');
+const introScreen = document.getElementById('introScreen');
+const startBtn = document.getElementById('startBtn');
+
+let currentSet = 0;
+let correctCount = 0;
+
+const questionSets = [
+  { title: "題組 1", pairs: [
+      { text: "女生也能成為科學家", correct: "equal" },
+      { text: "家務應該只讓女生做", correct: "unequal" }
+  ]},
+  { title: "題組 2", pairs: [
+      { text: "男生哭是軟弱的表現", correct: "unequal" },
+      { text: "無論性別，人人都可表達情緒", correct: "equal" }
+  ]},
+  { title: "題組 3", pairs: [
+      { text: "公司提供男女共同育嬰假", correct: "equal" },
+      { text: "女生不適合當領導者", correct: "unequal" }
+  ]},
+  { title: "題組 4", pairs: [
+      { text: "男老師只點名男生回答問題", correct: "unequal" },
+      { text: "男女都應有發言機會", correct: "equal" }
+  ]},
+  { title: "題組 5", pairs: [
+      { text: "女生擅長數學這件事很少見", correct: "unequal" },
+      { text: "性別不限制學科能力", correct: "equal" }
+  ]},
+];
+
+const flowerImages = [
+  "https://cdn-icons-png.flaticon.com/512/765/765486.png",
+  "https://cdn-icons-png.flaticon.com/512/414/414974.png",
+  "https://cdn-icons-png.flaticon.com/512/2917/2917990.png"
+];
+
+function createFlowers() {
+  for (let i = 0; i < 3; i++) {
+    const img = document.createElement('img');
+    img.src = flowerImages[i];
+    img.classList.add('flower');
+    img.style.left = Math.random() * 80 + 10 + '%';
+    img.style.top = Math.random() * 40 + 55 + '%';
+    img.dataset.index = i;
+    img.addEventListener('click', () => showQuestion());
+    document.body.appendChild(img);
+    flowers.push(img);
+  }
+}
+
+function showQuestion() {
+  if (currentSet >= questionSets.length) return;
+  const set = questionSets[currentSet];
+  questionTitle.textContent = set.title;
+  dragContainer.innerHTML = "";
+  document.getElementById('equalZone').innerHTML = "性別平等";
+  document.getElementById('unequalZone').innerHTML = "不平等";
+
+  set.pairs.forEach((p, idx) => {
+    const card = document.createElement('div');
+    card.classList.add('draggable');
+    card.draggable = true;
+    card.textContent = p.text;
+    card.dataset.correct = p.correct;
+    dragContainer.appendChild(card);
+  });
+
+  questionBox.style.display = 'block';
+  enableDragDrop();
+}
+
+function enableDragDrop() {
+  const draggables = document.querySelectorAll('.draggable');
+  const dropZones = document.querySelectorAll('.dropZone');
+
+  draggables.forEach(d => {
+    d.addEventListener('dragstart', () => d.classList.add('dragging'));
+    d.addEventListener('dragend', () => d.classList.remove('dragging'));
+  });
+
+  dropZones.forEach(zone => {
+    zone.addEventListener('dragover', e => e.preventDefault());
+    zone.addEventListener('drop', () => {
+      const dragged = document.querySelector('.dragging');
+      zone.appendChild(dragged);
+    });
+  });
+}
+
+submitBtn.addEventListener('click', () => {
+  const set = questionSets[currentSet];
+  let correct = 0;
+  set.pairs.forEach(p => {
+    const placed = [...document.querySelectorAll(`#${p.correct}Zone .draggable`)]
+      .some(el => el.textContent === p.text);
+    if (placed) correct++;
+  });
+  correctCount += correct;
+  correctCountEl.textContent = correctCount;
+  currentSet++;
+  questionBox.style.display = 'none';
+
+  if (currentSet >= questionSets.length) endGame();
+});
+
+function endGame() {
+  let level = "";
+  if (correctCount <= 3) level = "再加油";
+  else if (correctCount <= 7) level = "進步中";
+  else level = "平權達人";
+
+  resultBox.style.display = 'block';
+  resultTitle.textContent = `挑戰結果：${level}`;
+
+  // 根據等級顯示不同的按鈕或跳轉
+  if (level === "平權達人") {
+    // 如果是平權達人，跳轉到 level3.html
+    setTimeout(() => {
+      window.location.href = 'level3.html';
+    }, 2000);  // 延遲2秒後跳轉
+  } else {
+    // 如果不是平權達人，顯示 retry 按鈕
+    retryBtn.style.display = 'inline-block';
+  }
+}
+
+startBtn.addEventListener('click', () => {
+  introScreen.style.display = 'none';
+  createFlowers();
+  bgMusic.play();
+});
+</script>
+
+</body>
+</html>
+
+
+

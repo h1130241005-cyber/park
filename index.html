@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SDGs性別平權</title>
+  <style>
+    html,body {
+      margin:0; padding:0; width:100%; height:100%;
+      font-family:'Noto Sans TC',sans-serif; overflow:hidden;
+    }
+    .stage {
+      position:relative; width:100%; height:100%;
+      background:linear-gradient(#9be2fe 0%,#67d1fb 40%,#b3e3a7 60%,#7cc47f 100%);
+      overflow:hidden;
+    }
+    header {
+      position:absolute; top:10px; left:16px; z-index:1000;
+    }
+    h1 {
+      margin:0; font-size:28px; font-weight:800; color:#05386b;
+    }
+    .hud {
+      position:absolute; right:16px; top:12px; z-index:1000; color:#05386b; font-weight:700;
+    }
+    .hud .score {
+      font-size:20px; background:rgba(255,255,255,0.85); padding:8px 12px; border-radius:10px;
+    }
+    .village {
+      position:absolute; bottom:0; left:0; right:0; top:0;
+      background:url('https://upload.wikimedia.org/wikipedia/commons/4/49/Village_landscape.jpg') center/cover no-repeat;
+    }
+    .hut {
+      position:absolute; width:80px; height:80px; cursor:pointer; transition:transform 0.2s, opacity 0.3s;
+    }
+    .hut:hover { transform:scale(1.1); }
+    .hut img { width:100%; height:100%; object-fit:contain; }
+
+    .question-box {
+      position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+      background:white; padding:20px; border-radius:10px; box-shadow:0 4px 20px rgba(0,0,0,0.4);
+      display:none; z-index:2000; width:80%; max-width:400px;
+    }
+    .question-box h2 { font-size:20px; margin:0 0 10px 0; }
+    .question-box button {
+      display:block; width:100%; margin:6px 0; padding:8px; border:none;
+      border-radius:8px; cursor:pointer; background:#2d9cff; color:white; font-weight:700;
+    }
+    .overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,0.6);
+      display:none; align-items:center; justify-content:center; z-index:3000; color:white; text-align:center;
+    }
+    .overlay .card {
+      background:white; color:#05386b; padding:24px; border-radius:10px; width:80%; max-width:400px;
+    }
+    .overlay h2 { margin-top:0; }
+    .overlay button {
+      background:#2d9cff; color:white; border:none; padding:10px 16px;
+      border-radius:8px; font-weight:700; cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header><h1>SDGs性別平權</h1></header>
+    <div class="hud"><div class="score">答對題數：<span id="score">0</span>/10</div></div>
+    <div class="village" id="village"></div>
+  </div>
+
+  <div class="question-box" id="questionBox">
+    <h2 id="questionText">題目</h2>
+    <div id="options"></div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <h2 id="overlayTitle">完成！</h2>
+      <p id="overlayMsg">訊息</p>
+      <button id="overlayBtn">重新挑戰</button>
+    </div>
+  </div>
+
+  <script>
+    const hutsData = [
+      {x:10,y:60},{x:25,y:55},{x:40,y:65},{x:55,y:50},{x:70,y:60},
+      {x:80,y:55},{x:15,y:75},{x:45,y:80},{x:65,y:75},{x:85,y:70}
+    ];
+    const questions = [
+      {q:'性別平權是SDGs的哪一項目標？',a:['第3項 健康與福祉','第5項 性別平權','第7項 綠能發展'],c:1},
+      {q:'下列何者是性別刻板印象？',a:['男性應該不哭','女性可成為領導者','任何性別皆可從事工程師'],c:0},
+      {q:'促進性別平權的措施是？',a:['提供女性教育機會','限制女性就業','禁止男性參與育嬰'],c:0},
+      {q:'「男女同工同酬」代表什麼？',a:['女性工資應較低','相同工作應獲相同報酬','男性應加薪'],c:1},
+      {q:'哪種行為有助於性別平權？',a:['尊重多元性別','取笑他人外表','排斥非二元性別者'],c:0},
+      {q:'什麼是性別平等教育？',a:['讓學生理解尊重性別差異','只教女生自我保護','只針對男生開課'],c:0},
+      {q:'哪個組織推動SDGs？',a:['聯合國','紅十字會','世界盃足球賽'],c:0},
+      {q:'性別歧視的例子是？',a:['公司只聘男性管理職','根據能力聘人','男女皆可晉升'],c:0},
+      {q:'以下何者代表性別平權觀念？',a:['女性不應從政','性別不限制能力','男性不能照顧孩子'],c:1},
+      {q:'若看到性別霸凌行為，你應該？',a:['加入取笑','冷漠旁觀','勇敢制止或通報'],c:2}
+    ];
+
+    let score = 0;
+    let answered = 0;
+    const qBox = document.getElementById('questionBox');
+    const qText = document.getElementById('questionText');
+    const qOpts = document.getElementById('options');
+    const scoreEl = document.getElementById('score');
+    const overlay = document.getElementById('overlay');
+    const oTitle = document.getElementById('overlayTitle');
+    const oMsg = document.getElementById('overlayMsg');
+    const oBtn = document.getElementById('overlayBtn');
+    const village = document.getElementById('village');
+
+    hutsData.forEach((pos, i) => {
+      const hut = document.createElement('div');
+      hut.className = 'hut';
+      hut.style.left = pos.x + '%';
+      hut.style.top = pos.y + '%';
+      hut.innerHTML = '<img src="https://cdn-icons-png.flaticon.com/512/616/616408.png" />';
+      hut.addEventListener('click', () => openQuestion(i, hut));
+      village.appendChild(hut);
+    });
+
+    function openQuestion(index, hutEl) {
+      if (hutEl.dataset.answered === 'true') return; // 防止重複作答
+      const q = questions[index];
+      if (!q) return;
+      qText.textContent = q.q;
+      qOpts.innerHTML = '';
+      q.a.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(i === q.c, hutEl);
+        qOpts.appendChild(btn);
+      });
+      qBox.style.display = 'block';
+    }
+
+    function checkAnswer(correct, hutEl) {
+      if (correct) score++;
+      scoreEl.textContent = score;
+      answered++;
+      hutEl.style.opacity = '0.4';
+      hutEl.style.pointerEvents = 'none';
+      hutEl.dataset.answered = 'true';
+      qBox.style.display = 'none';
+      if (answered >= 10) endGame();
+    }
+
+    function endGame() {
+      overlay.style.display = 'flex';
+      if (score >= 8) {
+        oTitle.textContent = '恭喜過關！';
+        oMsg.textContent = `你答對了 ${score} 題，進入下一關！`;
+        oBtn.textContent = '前往下一關';
+        oBtn.onclick = () => { window.location.href = 'level2.html'; };  // 連結到第二關
+      } else {
+        oTitle.textContent = '再接再厲！';
+        oMsg.textContent = `你只答對 ${score} 題，請重新挑戰。`;
+        oBtn.textContent = '重新挑戰';
+        oBtn.onclick = () => { window.location.reload(); };
+      }
+    }
+  </script>
+</body>
+</html>
